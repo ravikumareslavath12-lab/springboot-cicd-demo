@@ -33,6 +33,22 @@ jobs:
       - name: Build with Maven
         run: mvn -B clean package
 
+      #4.0. Test EC2
+      - name: Debug EC2 Connectivity
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          echo "EC2 Host: $EC2_HOST"
+
+          echo "Checking DNS resolution..."
+          getent ahostsv4 "$EC2_HOST"
+
+          echo "Checking EC2 SSH port..."
+          nc -vz -w 15 "$EC2_HOST" 22 || true
+
+          echo "Checking route..."
+          ip route get "$EC2_HOST"
+          
       # 4. Configure SSH
       - name: Configure SSH
         env:
