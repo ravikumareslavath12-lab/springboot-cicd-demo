@@ -15,53 +15,40 @@ pipeline {
 
     stages {
 
-        // Stage 1: Checkout source code
         stage('Checkout') {
             steps {
-                echo 'Checking out source code from GitHub'
+                echo 'Source code checked out from GitHub'
             }
         }
 
-        // Stage 2: Check Java and Maven
         stage('Build Information') {
             steps {
-                echo 'Checking Java and Maven versions'
-
                 sh 'java -version'
                 sh 'mvn -version'
             }
         }
 
-        // Stage 3: Build application
         stage('Build Application') {
             steps {
                 echo 'Building Spring Boot application'
-
                 sh 'mvn -B clean package'
             }
         }
 
-        // Stage 4: Verify generated JAR
         stage('Verify JAR') {
             steps {
-                echo 'Checking generated JAR file'
-
-                sh 'ls -lh target/*.jar'
+                sh 'ls -lh target/$JAR_NAME'
             }
         }
 
-        // Stage 5: Archive JAR
         stage('Archive Artifact') {
             steps {
                 archiveArtifacts artifacts: 'target/*.jar',
                                  fingerprint: true
-
-                echo 'JAR archived successfully'
             }
         }
 
-        // Stage 6: Test SSH connection
-        stage('Test SSH Connection') {
+        stage('Deploy to Application EC2') {
             steps {
                 withCredentials([
                     sshUserPrivateKey(
@@ -71,11 +58,21 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        echo "Transferring application JAR..."
+
+                        scp -i "$SSH_KEY" \
+                            -o StrictHostKeyChecking=accept-new \
+                            target/$JAR_NAME \
+                            "$SSH_USER@$APP_SERVER:$APP_DIR/target/$JAR_NAME.new"
+
+                        echo "Replacing old JAR and restarting service..."
+
                         ssh -i "$SSH_KEY" \
                             -o StrictHostKeyChecking=accept-new \
-                            -o BatchMode=yes \
                             "$SSH_USER@$APP_SERVER" \
-                            "echo SSH connection successful && hostname && whoami"
+                            "mv '$APP_DIR/target/$JAR_NAME.new' '$APP_DIR/target/$JAR_NAME' && sudo systemctl restart cicd-demo.service && sleep 5 && sudo systemctl is-active cicd-demo.service"
+
+                        echo "Deployment completed successfully!"
                     '''
                 }
             }
@@ -85,14 +82,12 @@ pipeline {
     post {
         success {
             echo '======================================'
-            echo 'JENKINS CI PIPELINE SUCCESSFUL'
+            echo 'CI/CD PIPELINE COMPLETED SUCCESSFULLY'
             echo '======================================'
         }
 
         failure {
-            echo '======================================'
             echo 'PIPELINE FAILED - CHECK CONSOLE OUTPUT'
-            echo '======================================'
         }
 
         always {
