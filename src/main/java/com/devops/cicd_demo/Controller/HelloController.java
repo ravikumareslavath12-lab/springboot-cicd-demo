@@ -57,4 +57,14 @@ public class HelloController {
 		}
 		return resp;
 	}
+	@GetMapping("/jenkins")
+	public String jenkins() {
+	    try {
+	        return "jenkins completed";
+	    } catch (Exception e) {
+	    	LOG.info("+++++"+e.getStackTrace(),e);
+	    	 return "jenkins completed";
+	    }
+	    
+	}
 }
