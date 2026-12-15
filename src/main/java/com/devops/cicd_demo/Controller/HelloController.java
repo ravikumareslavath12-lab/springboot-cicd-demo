@@ -77,4 +77,24 @@ public class HelloController {
 	    }
 	    
 	}
+	@GetMapping("/jenkinsTest2")
+	public String jenkinsTest2() {
+	    try {
+	        return "jenkins Testing for auto deployment";
+	    } catch (Exception e) {
+	    	LOG.info("++auto deployment+++"+e.getStackTrace(),e);
+	    	 return "jenkins Testing for auto deployment";
+	    }
+	    
+	}
+	@GetMapping("/jenkinsTest3")
+	public String jenkinsTest3() {
+	    try {
+	        return "jenkins Testing for auto deployment on 15-12-2026";
+	    } catch (Exception e) {
+	    	LOG.info("++auto deployment+++"+e.getStackTrace(),e);
+	    	 return "jenkins Testing for auto deployment";
+	    }
+	    
+	}
 }
